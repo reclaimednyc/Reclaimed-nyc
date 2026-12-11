@@ -80,7 +80,7 @@
 <link rel="preconnect" href="https://yqyrbrsnbppazlwtoqos.supabase.co" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Inter:wght@400;500;600&display=swap">
 <script defer id="sbjs" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<link rel="stylesheet" href="/css/site.css?v=95407710">
+<link rel="stylesheet" href="/css/site.css?v=20261211">
 <script async src="https://www.googletagmanager.com/gtm.js?id=G-H4NLPFJW5V"></script> <script>   window.dataLayer = window.dataLayer || [];   function gtag(){dataLayer.push(arguments);}   gtag('js', new Date()); </script> </head>
 <body>
 
@@ -222,7 +222,8 @@ function shop(){
   </div>
   ${filtered&&list.length?`<p class="count-line">${list.length} piece${list.length===1?"":"s"}</p>`:""}
   ${list.length?`<div class="grid">${list.map(i=>card(i,inSold)).join("")}</div>`:""}
-  <div class="request"><h2>Don’t see what you want?</h2><p>Send us a request. We’ll search our network of suppliers and try to find it for you.</p><a class="pill solid" href="${MESSENGER}" target="_blank" rel="noopener">Request a piece</a><p class="sellnote">Have something to sell? <a href="/about#sell">Sell or consign with us</a></p></div>`;
+  <div class="request"><h2>Don’t see what you want?</h2><p>Send us a request. We’ll search our network of suppliers and try to find it for you.</p><a class="pill solid" href="${MESSENGER}" target="_blank" rel="noopener">Request a piece</a><p class="sellnote">Have something to sell? <a href="/about#sell">Sell or consign with us</a></p></div>
+  ${!inSold&&soldList.length?`<div class="soldsec"><h2>Sold</h2><p>Pieces that already found a new home.</p><div class="grid">${soldList.map(i=>card(i,true)).join("")}</div></div>`:""}`;
   wireCards(view);
   document.getElementById("f-cat").onchange=e=>{state.cat=e.target.value;shop()};
   document.getElementById("f-brand").onchange=e=>{state.brand=e.target.value;shop()};
