@@ -111,7 +111,6 @@
     <nav aria-label="Main">
       <a href="/#shop">Shop</a>
       <a href="/#reels" data-r="reels" hidden>Reels</a>
-      <a href="/#gallery" data-r="gallery" hidden>Gallery</a>
       <a href="/about" aria-current="page">About</a>
       <a href="/#contact">Contact</a>
     </nav>
@@ -232,10 +231,9 @@
 // open the matching section when someone lands on /about#delivery, /about#returns, etc.
 function openFromHash(){var el=document.getElementById(location.hash.slice(1));if(el&&el.tagName==="DETAILS"){el.open=true;el.scrollIntoView({block:"start"})}}
 addEventListener("hashchange",openFromHash);openFromHash();
-// same menu rule as the shop: Reels/Gallery appear once they have something in them (uses the shop's saved inventory)
+// same menu rule as the shop: Reels appears once it has something in it (uses the shop's saved inventory)
 try{var inv=JSON.parse(localStorage.getItem("rn_items_v1")||"[]");
-  if(inv.some(function(i){return i.video&&i.status!=="hidden"}))document.querySelector('nav a[data-r="reels"]').hidden=false;
-  if(inv.some(function(i){return i.status==="sold"}))document.querySelector('nav a[data-r="gallery"]').hidden=false;}catch(e){}
+  if(inv.some(function(i){return i.video&&i.status!=="hidden"}))document.querySelector('nav a[data-r="reels"]').hidden=false;}catch(e){}
 </script>
 </body>
 </html>
