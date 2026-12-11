@@ -90,7 +90,6 @@
     <nav aria-label="Main">
       <a href="#shop" data-r="shop">Shop</a>
       <a href="#reels" data-r="reels" hidden>Reels</a>
-      <a href="#gallery" data-r="gallery" hidden>Gallery</a>
       <a href="/about" data-r="about">About</a>
       <a href="#contact" data-r="contact">Contact</a>
     </nav>
@@ -204,31 +203,29 @@ function shop(){
   const head=`<h1 class="sr">Shop Reclaim Deco</h1>`;
   if(!ready){view.innerHTML=head+skeleton(6);return}
   const avail=shopSort(DATA.filter(i=>i.status==="available"));
-  const brands=[...new Set(avail.map(i=>i.brand))].sort((a,b)=>a.localeCompare(b));
+  const soldList=shopSort(DATA.filter(i=>i.status==="sold"));
+  if(state.cat==="Sold"&&!soldList.length)state.cat="All";
+  if(state.cat!=="All"&&state.cat!=="Sold"&&!avail.some(i=>i.cat===state.cat))state.cat="All";
+  const inSold=state.cat==="Sold";
+  const pool=inSold?soldList:avail;
+  const brands=[...new Set(pool.map(i=>i.brand))].sort((a,b)=>a.localeCompare(b));
   if(!brands.includes(state.brand))state.brand="All Brands";
-  if(state.cat!=="All"&&!avail.some(i=>i.cat===state.cat))state.cat="All";
-  const list=collapse(avail.filter(i=>(state.cat==="All"||i.cat===state.cat)&&(state.brand==="All Brands"||i.brand===state.brand)));
+  const base=inSold?soldList:avail.filter(i=>state.cat==="All"||i.cat===state.cat);
+  const filteredList=base.filter(i=>state.brand==="All Brands"||i.brand===state.brand);
+  const list=inSold?filteredList:collapse(filteredList);
   const filtered=state.cat!=="All"||state.brand!=="All Brands";
-  if(!avail.length){view.innerHTML=head;return}
+  if(!avail.length&&!soldList.length){view.innerHTML=head;return}
   view.innerHTML=`${head}
   <div class="filters">
-    <label class="select"><span class="sr">Category</span><select id="f-cat">${["All",...CATS.filter(c=>avail.some(i=>i.cat===c)),...[...new Set(avail.map(i=>i.cat))].filter(c=>!CATS.includes(c))].map(c=>`<option value="${esc(c)}"${c===state.cat?" selected":""}>${c==="All"?"All Categories":esc(c)}</option>`).join("")}</select></label>
+    <label class="select"><span class="sr">Category</span><select id="f-cat">${["All",...CATS.filter(c=>avail.some(i=>i.cat===c)),...[...new Set(avail.map(i=>i.cat))].filter(c=>!CATS.includes(c)),...(soldList.length?["Sold"]:[])].map(c=>`<option value="${esc(c)}"${c===state.cat?" selected":""}>${c==="All"?"All Categories":esc(c)}</option>`).join("")}</select></label>
     <label class="select"><span class="sr">Brand</span><select id="f-brand">${["All Brands",...brands].map(b=>`<option value="${esc(b)}"${b===state.brand?" selected":""}>${esc(b)}</option>`).join("")}</select></label>
   </div>
   ${filtered&&list.length?`<p class="count-line">${list.length} piece${list.length===1?"":"s"}</p>`:""}
-  ${list.length?`<div class="grid">${list.map(i=>card(i)).join("")}</div>`:""}
+  ${list.length?`<div class="grid">${list.map(i=>card(i,inSold)).join("")}</div>`:""}
   <div class="request"><h2>Don’t see what you want?</h2><p>Send us a request. We’ll search our network of suppliers and try to find it for you.</p><a class="pill solid" href="${MESSENGER}" target="_blank" rel="noopener">Request a piece</a><p class="sellnote">Have something to sell? <a href="/about#sell">Sell or consign with us</a></p></div>`;
   wireCards(view);
   document.getElementById("f-cat").onchange=e=>{state.cat=e.target.value;shop()};
   document.getElementById("f-brand").onchange=e=>{state.brand=e.target.value;shop()};
-}
-function gallery(){
-  setTitle("Gallery");
-  const head=`<h1>Gallery</h1><p class="lede">Pieces that already found a new home.</p>`;
-  if(!ready){view.innerHTML=head+skeleton(4);return}
-  const list=sorted(DATA.filter(i=>i.status==="sold"));
-  view.innerHTML=head+(list.length?`<div class="grid">${list.map(i=>card(i,true)).join("")}</div>`:"");
-  wireCards(view);
 }
 const ICON_MUTE=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>`;
 const ICON_SOUND=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>`;
@@ -251,7 +248,7 @@ function feed(list,startId){
     <div class="paused" aria-hidden="true"></div><div class="shade"></div>
     ${k===0&&list.length>1?`<div class="hintup">Swipe up for more</div>`:""}
     <div class="meta">${sold(it)?"":tagsHtml(it)}<h3>${esc(it.name)}</h3><span class="mp">${sold(it)?"Sold":money(it.price)}</span>
-      <a class="view" href="#item-${esc(it.id)}">${sold(it)?"See it in the Gallery":"View piece"}</a></div></section>`).join("")}</div>`;
+      <a class="view" href="#item-${esc(it.id)}">View piece</a></div></section>`).join("")}</div>`;
   const fd=document.getElementById("feed"), vids=[...fd.querySelectorAll("video")], mute=document.getElementById("mute");
   const play=v=>{const p=v.play();if(p&&p.catch)p.catch(()=>{v.muted=true;reelMuted=true;mute.innerHTML=ICON_MUTE;v.play().catch(()=>v.closest(".reel").classList.add("is-paused"))})};
   const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target.querySelector("video"),k=vids.indexOf(v);
@@ -580,6 +577,7 @@ const scrollMem={};
 let lastHash=null, prevHash=null;
 function route(force){
   let h=location.hash.slice(1)||"shop";
+  if(h==="sold"){state.cat="Sold";state.brand="All Brands";history.replaceState(null,"","#shop");h="shop";scrollMem.shop=0}
   if(h.startsWith("shop/brand/")){state.brand=decodeURIComponent(h.slice(11));state.cat="All";history.replaceState(null,"","#shop");h="shop";scrollMem.shop=0}
   if(h.startsWith("item-")&&settled){const it=DATA.find(i=>i.id===decodeURIComponent(h.slice(5)));
     if(!it||it.status==="hidden"){history.replaceState(null,"","#shop");h="shop"}}
@@ -587,14 +585,13 @@ function route(force){
   if(force===true&&(h.startsWith("edit-")||(h.startsWith("reels")&&document.getElementById("feed")))&&h===lastHash)return;
   const r=h.startsWith("item-")?"shop":(h.startsWith("edit-")?"admin":(h.startsWith("reels")?"reels":h));
   document.documentElement.style.overflow="";
-  // Reels and Gallery only show in the menu once they have something in them
-  if(ready){document.querySelector('nav a[data-r="reels"]').hidden=!DATA.some(i=>i.video&&i.status!=="hidden");
-    document.querySelector('nav a[data-r="gallery"]').hidden=!DATA.some(i=>i.status==="sold")}
+  // Reels only shows in the menu once it has something in it
+  if(ready){document.querySelector('nav a[data-r="reels"]').hidden=!DATA.some(i=>i.video&&i.status!=="hidden")}
   document.querySelectorAll("nav a").forEach(a=>{a.dataset.r===r?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
   if(h.startsWith("item-")) item(decodeURIComponent(h.slice(5)));
   else if(h.startsWith("edit-")) editor(h.slice(5));
   else if(h.startsWith("reels")) reels(decodeURIComponent(h.slice(6)));
-  else ({reels,gallery,about,contact,admin}[h]||shop)();
+  else ({reels,about,contact,admin}[h]||shop)();
   if(h!==lastHash){
     const y=!h.startsWith("item-")&&!h.startsWith("edit-")?scrollMem[h]:0;
     window.scrollTo(0,y||0);
